@@ -8,9 +8,9 @@ services:
     healthCheckPath: /products
     envVars:
       - key: APP_CORS_ALLOWED_ORIGINS
-        value: http://localhost:3000,http://localhost:3001,https://frontend-six-delta-14.vercel.app
+        value: http://localhost:3000,http://localhost:3001,https://frontend-six-delta-14.vercel.app,https://shopora-nu-vert.vercel.app
       - key: APP_FRONTEND_URL
-        value: https://frontend-six-delta-14.vercel.app
+        value: https://shopora-nu-vert.vercel.app
       - key: DATABASE_URL
         sync: false
       - key: DB_USERNAME
@@ -26,6 +26,10 @@ services:
       - key: MAIL_USERNAME
         sync: false
       - key: MAIL_PASSWORD
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
         sync: false
       - key: RESEND_API_KEY
         sync: false
