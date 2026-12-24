@@ -14,6 +14,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -55,12 +56,21 @@ public class EmailService {
                         "html", "<p>" + text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>") + "</p>"
                 );
 
-                restTemplate.postForEntity(
+                var response = restTemplate.postForEntity(
                         "https://api.resend.com/emails",
                         new HttpEntity<>(body, headers),
                         Map.class
                 );
-                return;
+                if (response.getStatusCode().is2xxSuccessful()) {
+                    return;
+                }
+                logger.error("Resend API rejected email delivery: HTTP {}", response.getStatusCode().value());
+            } catch (HttpStatusCodeException exception) {
+                logger.error(
+                        "Resend API rejected email delivery: HTTP {} - {}",
+                        exception.getStatusCode().value(),
+                        exception.getResponseBodyAsString()
+                );
             } catch (RestClientException exception) {
                 logger.error("Resend API delivery failed: {}", exception.getMostSpecificCause().getMessage());
             }
