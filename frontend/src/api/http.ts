@@ -1,7 +1,9 @@
 import axios from "axios";
 import { clearAuth, getAuthToken } from "./authStorage";
 
-const apiBaseUrl = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080";
+const apiBaseUrl =
+  process.env.REACT_APP_API_BASE_URL ||
+  "https://shopora-wm3s.onrender.com";
 
 const normalizeRequestPath = (input: string): string => {
   if (!input) return "/";
@@ -19,7 +21,7 @@ const http = axios.create({
   headers: {
     Accept: "application/json",
   },
-  timeout: 15000,
+  timeout: 75000,
   withCredentials: false,
 });
 

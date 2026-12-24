@@ -12,6 +12,14 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+
+import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -19,6 +27,7 @@ public class EmailService {
     private static final Logger logger = LoggerFactory.getLogger(EmailService.class);
 
     private final JavaMailSender javaMailSender;
+    private final RestTemplate restTemplate;
 
     @Value("${spring.mail.username:}")
     private String mailUsername;
@@ -26,7 +35,37 @@ public class EmailService {
     @Value("${spring.mail.password:}")
     private String mailPassword;
 
+    @Value("${RESEND_API_KEY:}")
+    private String resendApiKey;
+
+    @Value("${RESEND_FROM_EMAIL:onboarding@resend.dev}")
+    private String resendFromEmail;
+
     public void sendVerificationOtpEmail(String userEmail,String otp,String subject,String text) throws MessagingException {
+        if (!resendApiKey.isBlank()) {
+            try {
+                HttpHeaders headers = new HttpHeaders();
+                headers.setBearerAuth(resendApiKey);
+                headers.setContentType(MediaType.APPLICATION_JSON);
+
+                Map<String, Object> body = Map.of(
+                        "from", "Shopora <" + resendFromEmail + ">",
+                        "to", List.of(userEmail),
+                        "subject", subject,
+                        "html", "<p>" + text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>") + "</p>"
+                );
+
+                restTemplate.postForEntity(
+                        "https://api.resend.com/emails",
+                        new HttpEntity<>(body, headers),
+                        Map.class
+                );
+                return;
+            } catch (RestClientException exception) {
+                logger.error("Resend API delivery failed: {}", exception.getMostSpecificCause().getMessage());
+            }
+        }
+
         if (mailUsername.isBlank() || mailPassword.isBlank()) {
             logger.error("OTP email is not configured: MAIL_USERNAME and MAIL_PASSWORD are required.");
             throw new OtpMailConfigurationException();
@@ -35,15 +74,20 @@ public class EmailService {
         try {
             MimeMessage mimeMessage=javaMailSender.createMimeMessage();
             MimeMessageHelper mimeMessageHelper=new MimeMessageHelper(mimeMessage,"utf-8");
+            mimeMessageHelper.setFrom(mailUsername);
             mimeMessageHelper.setSubject(subject);
             mimeMessageHelper.setText(text);
             mimeMessageHelper.setTo(userEmail);
             javaMailSender.send(mimeMessage);
         } catch (MailAuthenticationException exception) {
-            logger.error("SMTP authentication failed while sending OTP. Verify MAIL_USERNAME and the provider app password.");
+            logger.error("SMTP authentication failed while sending OTP: {}", exception.getMostSpecificCause().getMessage());
             throw exception;
         } catch (MailException exception) {
-            logger.error("SMTP delivery failed while sending OTP: {}", exception.getClass().getSimpleName());
+            logger.error(
+                    "SMTP delivery failed while sending OTP: {} - {}",
+                    exception.getClass().getSimpleName(),
+                    exception.getMostSpecificCause().getMessage()
+            );
             throw exception;
         } catch (MessagingException exception) {
             logger.error("Could not prepare OTP email: {}", exception.getClass().getSimpleName());

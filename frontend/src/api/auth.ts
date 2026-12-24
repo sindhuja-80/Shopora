@@ -45,7 +45,7 @@ export const requestCustomerLoginOtp = async (email: string): Promise<boolean> =
   const { data } = await http.post<ApiResponse>("/auth/sent/login-signup-otp", {
     email: email.trim(),
     role: "ROLE_CUSTOMER",
-  });
+  }, { timeout: 75000 });
   return Boolean(data.newUser);
 };
 
