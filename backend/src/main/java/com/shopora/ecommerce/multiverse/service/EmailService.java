@@ -1,6 +1,7 @@
 package com.shopora.ecommerce.multiverse.service;
 
 import com.shopora.ecommerce.multiverse.exception.OtpMailConfigurationException;
+import com.shopora.ecommerce.multiverse.exception.OtpEmailSandboxException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -66,11 +67,24 @@ public class EmailService {
                 }
                 logger.error("Resend API rejected email delivery: HTTP {}", response.getStatusCode().value());
             } catch (HttpStatusCodeException exception) {
+                String responseBody = exception.getResponseBodyAsString();
                 logger.error(
                         "Resend API rejected email delivery: HTTP {} - {}",
                         exception.getStatusCode().value(),
-                        exception.getResponseBodyAsString()
+                        responseBody
                 );
+                if (
+                        (exception.getStatusCode().value() == 403
+                                || exception.getStatusCode().value() == 422)
+                                && (
+                                        responseBody.toLowerCase().contains("sandbox")
+                                                || responseBody.toLowerCase().contains("testing")
+                                                || responseBody.toLowerCase().contains("not verified")
+                                                || responseBody.toLowerCase().contains("only")
+                                )
+                ) {
+                    throw new OtpEmailSandboxException();
+                }
             } catch (RestClientException exception) {
                 logger.error("Resend API delivery failed: {}", exception.getMostSpecificCause().getMessage());
             }

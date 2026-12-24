@@ -57,6 +57,14 @@ public class ApiExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(OtpEmailSandboxException.class)
+    public ResponseEntity<Map<String, String>> handleOtpEmailSandboxException(
+            OtpEmailSandboxException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
     @ExceptionHandler(MailAuthenticationException.class)
     public ResponseEntity<Map<String, String>> handleMailAuthenticationException() {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
